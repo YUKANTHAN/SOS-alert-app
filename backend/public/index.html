@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SheGuard | Responder Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary: #FF4081;
+            --dark: #1a1a1a;
+            --light: #f4f4f4;
+            --danger: #ff1744;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background: var(--light);
+            display: flex;
+            height: 100vh;
+        }
+        #sidebar {
+            width: 350px;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+        #header {
+            padding: 20px;
+            background: var(--primary);
+            color: white;
+            text-align: center;
+        }
+        #alerts-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .alert-card {
+            background: white;
+            border-left: 5px solid var(--danger);
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .alert-card:hover {
+            transform: scale(1.02);
+        }
+        .alert-card h3 {
+            margin: 0 0 5px 0;
+            font-size: 16px;
+            color: var(--danger);
+        }
+        .alert-card p {
+            margin: 2px 0;
+            font-size: 13px;
+            color: #666;
+        }
+        #map {
+            flex: 1;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            background: #ffebee;
+            color: var(--danger);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="sidebar">
+        <div id="header">
+            <h2>SheGuard</h2>
+            <p>Admin Control Panel</p>
+        </div>
+        <div id="alerts-list">
+            <p style="text-align:center; color:#999;">Loading alerts...</p>
+        </div>
+    </div>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([20.5937, 78.9629], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        const markers = {};
+
+        async function fetchAlerts() {
+            try {
+                const response = await fetch('/api/sos_alerts');
+                const alerts = await response.json();
+                updateAlertsList(alerts);
+            } catch (e) {
+                console.error("Error fetching alerts", e);
+            }
+        }
+
+        function updateAlertsList(alerts) {
+            const list = document.getElementById('alerts-list');
+            list.innerHTML = '';
+            
+            if (alerts.length === 0) {
+                list.innerHTML = '<p style="text-align:center; color:#999;">No active SOS alerts.</p>';
+                return;
+            }
+
+            alerts.forEach(alert => {
+                const card = document.createElement('div');
+                card.className = 'alert-card';
+                card.innerHTML = `
+                    <div class="status-badge">EMERGENCY</div>
+                    <h3>User: ${alert.userId}</h3>
+                    <p><b>Loc:</b> ${alert.latitude}, ${alert.longitude}</p>
+                    <p><b>Time:</b> ${new Date(alert.timestamp).toLocaleString()}</p>
+                    <p><i>"${alert.message}"</i></p>
+                `;
+                card.onclick = () => focusAlert(alert);
+                list.appendChild(card);
+
+                // Add to map
+                if (!markers[alert.id]) {
+                    const marker = L.marker([alert.latitude, alert.longitude])
+                        .addTo(map)
+                        .bindPopup(`<b>SOS: ${alert.userId}</b><br>${alert.message}`);
+                    markers[alert.id] = marker;
+                }
+            });
+        }
+
+        function focusAlert(alert) {
+            map.flyTo([alert.latitude, alert.longitude], 15);
+            markers[alert.id].openPopup();
+        }
+
+        // Poll every 5 seconds
+        setInterval(fetchAlerts, 5000);
+        fetchAlerts();
+    </script>
+</body>
+</html>
