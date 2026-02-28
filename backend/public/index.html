@@ -1,150 +1,779 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SheGuard | Responder Dashboard</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&display=swap"
+        rel="stylesheet">
     <style>
         :root {
             --primary: #FF4081;
-            --dark: #1a1a1a;
-            --light: #f4f4f4;
-            --danger: #ff1744;
+            --primary-glow: rgba(255, 64, 129, 0.3);
+            --primary-dark: #c2185b;
+            --bg: #0a0a0f;
+            --surface: #111118;
+            --surface2: #1a1a26;
+            --border: rgba(255, 255, 255, 0.06);
+            --text: #e8e8f0;
+            --text-muted: rgba(230, 230, 255, 0.4);
+            --danger: #ff3d5a;
+            --success: #00e5a0;
+            --warning: #ffb300;
+            --sidebar-w: 370px;
         }
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+        * {
+            box-sizing: border-box;
             margin: 0;
-            background: var(--light);
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
             display: flex;
             height: 100vh;
+            overflow: hidden;
         }
+
+        /* ── Sidebar ─────────────────────────────────────────── */
         #sidebar {
-            width: 350px;
-            background: white;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            width: var(--sidebar-w);
+            background: var(--surface);
+            border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
             z-index: 1000;
         }
+
         #header {
-            padding: 20px;
-            background: var(--primary);
-            color: white;
-            text-align: center;
+            padding: 28px 24px 20px;
+            background: linear-gradient(135deg, #1a0a18 0%, #0d0d1a 100%);
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
         }
+
+        #header::before {
+            content: '';
+            position: absolute;
+            top: -40px;
+            left: -40px;
+            width: 160px;
+            height: 160px;
+            background: radial-gradient(circle, rgba(255, 64, 129, 0.15), transparent 70%);
+            pointer-events: none;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 4px 20px var(--primary-glow);
+        }
+
+        .header-title h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: white;
+            letter-spacing: 0.5px;
+        }
+
+        .header-title p {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-top: 2px;
+        }
+
+        /* Search box */
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 14px 10px 38px;
+            color: var(--text);
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-box input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .search-box input:focus+.search-icon,
+        .search-box input:not(:placeholder-shown)+.search-icon {
+            color: var(--primary);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 15px;
+            color: var(--text-muted);
+            pointer-events: none;
+            transition: color 0.2s;
+        }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex;
+            gap: 8px;
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .stat-pill {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: default;
+            transition: background 0.2s;
+        }
+
+        .stat-pill:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .stat-pill .val {
+            font-size: 22px;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .stat-pill .lbl {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        .stat-danger .val {
+            color: var(--danger);
+        }
+
+        .stat-warning .val {
+            color: var(--warning);
+        }
+
+        .stat-success .val {
+            color: var(--success);
+        }
+
+        /* Alerts list */
         #alerts-list {
             flex: 1;
             overflow-y: auto;
-            padding: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
-        .alert-card {
-            background: white;
-            border-left: 5px solid var(--danger);
-            margin-bottom: 10px;
-            padding: 15px;
+
+        #alerts-list::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        #alerts-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
             border-radius: 4px;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
-            cursor: pointer;
-            transition: transform 0.2s;
         }
-        .alert-card:hover {
-            transform: scale(1.02);
-        }
-        .alert-card h3 {
-            margin: 0 0 5px 0;
-            font-size: 16px;
-            color: var(--danger);
-        }
-        .alert-card p {
-            margin: 2px 0;
+
+        .no-alerts {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            gap: 12px;
+            color: var(--text-muted);
             font-size: 13px;
-            color: #666;
+            padding: 40px 0;
         }
+
+        .no-alerts .emoji {
+            font-size: 40px;
+        }
+
+        .alert-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--danger);
+            border-radius: 12px;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .alert-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at top left, rgba(255, 61, 90, 0.06), transparent 60%);
+            pointer-events: none;
+        }
+
+        .alert-card:hover {
+            transform: translateX(3px);
+            box-shadow: 0 4px 24px rgba(255, 61, 90, 0.12);
+            border-color: rgba(255, 61, 90, 0.4);
+        }
+
+        .alert-card.resolved {
+            border-left-color: var(--success);
+            opacity: 0.5;
+        }
+
+        .card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .card-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), #7c4dff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .badge-emergency {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: var(--danger);
+            background: rgba(255, 61, 90, 0.12);
+            border: 1px solid rgba(255, 61, 90, 0.2);
+            padding: 3px 8px;
+            border-radius: 20px;
+            white-space: nowrap;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .card-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .meta-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .meta-row .icon {
+            font-size: 12px;
+        }
+
+        .card-message {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-style: italic;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .btn-sm {
+            flex: 1;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            font-size: 11px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: center;
+        }
+
+        .btn-sm:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-sm.primary {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .btn-sm.primary:hover {
+            background: var(--primary-dark);
+        }
+
+        /* ── Map ─────────────────────────────────────────────── */
+        #map-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #map-toolbar {
+            padding: 14px 20px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toolbar-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            flex: 1;
+        }
+
+        .toolbar-badge {
+            font-size: 11px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 4px 10px;
+        }
+
+        .btn-toolbar {
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text);
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-toolbar:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-toolbar:focus {
+            outline: none;
+            box-shadow: 0 0 0 2px var(--primary-glow);
+        }
+
         #map {
             flex: 1;
         }
-        .status-badge {
-            display: inline-block;
-            padding: 2px 8px;
+
+        /* Leaflet overrides */
+        .leaflet-container {
+            background: #0e0e1a;
+        }
+
+        .leaflet-tile-pane {
+            filter: brightness(0.85) saturate(0.6);
+        }
+
+        .leaflet-popup-content-wrapper {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
             border-radius: 10px;
-            font-size: 10px;
-            background: #ffebee;
-            color: var(--danger);
-            font-weight: bold;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        .leaflet-popup-tip {
+            background: var(--surface2);
+        }
+
+        .leaflet-control-zoom a {
+            background: var(--surface2) !important;
+            color: var(--text) !important;
+            border-color: var(--border) !important;
+        }
+
+        /* Toasts */
+        #toast-area {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 9999;
+        }
+
+        .toast {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--primary);
+            border-radius: 10px;
+            padding: 12px 18px;
+            min-width: 260px;
+            font-size: 13px;
+            color: var(--text);
+            animation: slideIn 0.3s ease;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* ── Empty state ────────────────────────────────────── */
+        .empty-state {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.7;
         }
     </style>
 </head>
+
 <body>
+
     <div id="sidebar">
+        <!-- Header -->
         <div id="header">
-            <h2>SheGuard</h2>
-            <p>Admin Control Panel</p>
+            <div class="header-top">
+                <div class="logo-icon">🛡️</div>
+                <div class="header-title">
+                    <h1>SheGuard</h1>
+                    <p>Responder Command Centre</p>
+                </div>
+            </div>
+            <div class="search-box">
+                <input type="text" id="search-input" placeholder="Search by user or location..."
+                    oninput="filterAlerts()" />
+                <span class="search-icon">🔍</span>
+            </div>
         </div>
+
+        <!-- Stats bar -->
+        <div class="stats-bar">
+            <div class="stat-pill stat-danger">
+                <span class="val" id="stat-active">0</span>
+                <span class="lbl">Active</span>
+            </div>
+            <div class="stat-pill stat-warning">
+                <span class="val" id="stat-total">0</span>
+                <span class="lbl">Total</span>
+            </div>
+            <div class="stat-pill stat-success">
+                <span class="val" id="stat-resolved">0</span>
+                <span class="lbl">Resolved</span>
+            </div>
+        </div>
+
         <div id="alerts-list">
-            <p style="text-align:center; color:#999;">Loading alerts...</p>
+            <div class="no-alerts">
+                <span class="emoji">📡</span>
+                Connecting to live feed…
+            </div>
         </div>
     </div>
-    <div id="map"></div>
+
+    <!-- Map -->
+    <div id="map-container">
+        <div id="map-toolbar">
+            <span class="toolbar-title">🗺️ Live Incident Map</span>
+            <span class="toolbar-badge" id="map-badge">0 pins</span>
+            <button class="btn-toolbar" onclick="fitAllMarkers()">Fit All</button>
+            <button class="btn-toolbar" onclick="clearResolved()">Clear Resolved</button>
+        </div>
+        <div id="map"></div>
+    </div>
+
+    <div id="toast-area"></div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        const map = L.map('map').setView([20.5937, 78.9629], 5);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        // ── Map setup ───────────────────────────────────────────────────────
+        const map = L.map('map', { zoomControl: true }).setView([20.5937, 78.9629], 5);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap',
+            maxZoom: 19
+        }).addTo(map);
 
         const markers = {};
+        let allAlerts = [];
+        let resolved = new Set();
 
+        // ── Custom marker icon ───────────────────────────────────────────────
+        function makeIcon(color = '#ff3d5a') {
+            return L.divIcon({
+                className: '',
+                html: `<div style="
+                    width:14px;height:14px;
+                    background:${color};
+                    border:2px solid white;
+                    border-radius:50%;
+                    box-shadow:0 0 10px ${color}99;
+                "></div>`,
+                iconSize: [14, 14],
+                iconAnchor: [7, 7]
+            });
+        }
+
+        // ── Toast ────────────────────────────────────────────────────────────
+        function showToast(msg, color = 'var(--primary)') {
+            const area = document.getElementById('toast-area');
+            const d = document.createElement('div');
+            d.className = 'toast';
+            d.style.borderLeftColor = color;
+            d.textContent = msg;
+            area.appendChild(d);
+            setTimeout(() => d.remove(), 4000);
+        }
+
+        // ── Fetch & update ──────────────────────────────────────────────────
         async function fetchAlerts() {
             try {
-                const response = await fetch('/api/sos_alerts');
-                const alerts = await response.json();
-                updateAlertsList(alerts);
+                const resp = await fetch('/api/sos_alerts');
+                if (!resp.ok) return;
+                const alerts = await resp.json();
+
+                const prevCount = allAlerts.length;
+                allAlerts = alerts;
+                renderAlerts(allAlerts);
+                updateStats();
+                syncMarkers();
+
+                if (alerts.length > prevCount) {
+                    showToast(`🚨 New SOS alert received!`);
+                }
             } catch (e) {
-                console.error("Error fetching alerts", e);
+                console.error('Fetch error:', e);
             }
         }
 
-        function updateAlertsList(alerts) {
+        function updateStats() {
+            document.getElementById('stat-total').textContent = allAlerts.length;
+            document.getElementById('stat-active').textContent = allAlerts.length - resolved.size;
+            document.getElementById('stat-resolved').textContent = resolved.size;
+        }
+
+        function renderAlerts(alerts) {
             const list = document.getElementById('alerts-list');
-            list.innerHTML = '';
-            
-            if (alerts.length === 0) {
-                list.innerHTML = '<p style="text-align:center; color:#999;">No active SOS alerts.</p>';
+            const query = (document.getElementById('search-input').value || '').toLowerCase();
+            const filtered = query
+                ? alerts.filter(a => (a.userId + ' ' + a.latitude + ' ' + a.longitude + ' ' + a.message).toLowerCase().includes(query))
+                : alerts;
+
+            if (filtered.length === 0) {
+                list.innerHTML = `
+                    <div class="no-alerts">
+                        <span class="emoji">${query ? '🔍' : '✅'}</span>
+                        ${query ? 'No alerts match your search.' : 'No active SOS alerts.'}
+                    </div>`;
                 return;
             }
 
-            alerts.forEach(alert => {
-                const card = document.createElement('div');
-                card.className = 'alert-card';
-                card.innerHTML = `
-                    <div class="status-badge">EMERGENCY</div>
-                    <h3>User: ${alert.userId}</h3>
-                    <p><b>Loc:</b> ${alert.latitude}, ${alert.longitude}</p>
-                    <p><b>Time:</b> ${new Date(alert.timestamp).toLocaleString()}</p>
-                    <p><i>"${alert.message}"</i></p>
-                `;
-                card.onclick = () => focusAlert(alert);
-                list.appendChild(card);
+            list.innerHTML = '';
+            filtered.slice().reverse().forEach(alert => {
+                const isResolved = resolved.has(alert.id);
+                const letter = (alert.userId || 'U').charAt(0).toUpperCase();
+                const time = new Date(alert.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const date = new Date(alert.timestamp).toLocaleDateString([], { month: 'short', day: 'numeric' });
 
-                // Add to map
+                const card = document.createElement('div');
+                card.className = 'alert-card' + (isResolved ? ' resolved' : '');
+                card.dataset.id = alert.id;
+                card.innerHTML = `
+                    <div class="card-top">
+                        <div class="card-user">
+                            <div class="avatar">${letter}</div>
+                            <span class="user-name">${alert.userId || 'Unknown'}</span>
+                        </div>
+                        ${isResolved ? '' : '<span class="badge-emergency">● SOS</span>'}
+                    </div>
+                    <div class="card-meta">
+                        <div class="meta-row">
+                            <span class="icon">📍</span>
+                            <span>${parseFloat(alert.latitude).toFixed(4)}, ${parseFloat(alert.longitude).toFixed(4)}</span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="icon">🕐</span>
+                            <span>${time} · ${date}</span>
+                        </div>
+                    </div>
+                    ${alert.message ? `<div class="card-message">"${alert.message}"</div>` : ''}
+                    <div class="card-actions">
+                        <button class="btn-sm primary" onclick="focusAlert(${alert.id}); event.stopPropagation()">📍 Focus</button>
+                        ${!isResolved ? `<button class="btn-sm" onclick="markResolved(${alert.id}); event.stopPropagation()">✅ Resolve</button>` : ''}
+                    </div>
+                `;
+                card.onclick = () => focusAlert(alert.id);
+                list.appendChild(card);
+            });
+
+            document.getElementById('map-badge').textContent = Object.keys(markers).length + ' pins';
+        }
+
+        function syncMarkers() {
+            allAlerts.forEach(alert => {
+                const isRes = resolved.has(alert.id);
+                const icon = makeIcon(isRes ? '#00e5a0' : '#ff3d5a');
+
                 if (!markers[alert.id]) {
-                    const marker = L.marker([alert.latitude, alert.longitude])
+                    const m = L.marker([alert.latitude, alert.longitude], { icon })
                         .addTo(map)
-                        .bindPopup(`<b>SOS: ${alert.userId}</b><br>${alert.message}`);
-                    markers[alert.id] = marker;
+                        .bindPopup(`
+                            <div style="font-family:Inter,sans-serif;min-width:180px">
+                                <div style="font-weight:700;margin-bottom:6px;color:#FF4081">
+                                    🚨 ${alert.userId || 'Unknown'}
+                                </div>
+                                <div style="font-size:12px;color:#aaa;margin-bottom:4px">
+                                    ${new Date(alert.timestamp).toLocaleString()}
+                                </div>
+                                <div style="font-size:13px">"${alert.message || ''}"</div>
+                            </div>
+                        `, { maxWidth: 240 });
+                    markers[alert.id] = m;
+                } else {
+                    markers[alert.id].setIcon(icon);
                 }
             });
         }
 
-        function focusAlert(alert) {
-            map.flyTo([alert.latitude, alert.longitude], 15);
-            markers[alert.id].openPopup();
+        // ── Actions ─────────────────────────────────────────────────────────
+        function focusAlert(id) {
+            const alert = allAlerts.find(a => a.id == id);
+            if (!alert) return;
+            map.flyTo([alert.latitude, alert.longitude], 15, { duration: 1.2 });
+            markers[id]?.openPopup();
         }
 
-        // Poll every 5 seconds
+        function markResolved(id) {
+            resolved.add(id);
+            updateStats();
+            renderAlerts(allAlerts);
+            syncMarkers();
+            showToast('Alert marked as resolved.', 'var(--success)');
+        }
+
+        function clearResolved() {
+            resolved.clear();
+            updateStats();
+            renderAlerts(allAlerts);
+            syncMarkers();
+        }
+
+        function fitAllMarkers() {
+            const pts = allAlerts.map(a => [a.latitude, a.longitude]);
+            if (pts.length) map.fitBounds(pts, { padding: [60, 60] });
+        }
+
+        function filterAlerts() {
+            renderAlerts(allAlerts);
+        }
+
+        // ── Enter key on search ─────────────────────────────────────────────
+        document.getElementById('search-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                const filtered = allAlerts.filter(a =>
+                    (a.userId + ' ' + a.message).toLowerCase().includes(e.target.value.toLowerCase())
+                );
+                if (filtered.length === 1) focusAlert(filtered[0].id);
+            }
+        });
+
+        // ── Poll every 5 s ──────────────────────────────────────────────────
         setInterval(fetchAlerts, 5000);
         fetchAlerts();
     </script>
 </body>
+
 </html>
